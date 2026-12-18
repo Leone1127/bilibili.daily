@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="我的B站日报：视频分类、观看时长、时间分布与内容偏好，每日08:00自动更新。">
+<title>我的B站日报</title>
+<!-- 社交分享卡片（微信 / 朋友圈 / QQ / 微博 抓取 OG 元信息） -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="我的B站日报">
+<meta property="og:title" content="我的B站日报">
+<meta property="og:description" content="视频分类 · 观看时长 · 时间分布 · 内容偏好，一屏看懂我的观看画像。每日08:00自动更新。">
+<meta property="og:image" content="https://leone1127.github.io/bilibili.daily/cover.png">
+<meta property="og:image:secure_url" content="https://leone1127.github.io/bilibili.daily/cover.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:url" content="https://leone1127.github.io/bilibili.daily/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="我的B站日报">
+<meta name="twitter:description" content="视频分类 · 观看时长 · 时间分布 · 内容偏好，一屏看懂我的观看画像。">
+<meta name="twitter:image" content="https://leone1127.github.io/bilibili.daily/cover.png">
+<!-- 微信分享：兼容旧版 WeixinJSBridge 读取的 title / desc / imgUrl -->
+<meta itemprop="name" content="我的B站日报">
+<meta itemprop="description" content="视频分类 · 观看时长 · 时间分布 · 内容偏好，每日08:00自动更新。">
+<meta itemprop="image" content="https://leone1127.github.io/bilibili.daily/cover.png">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117; --card:#161b26; --card2:#1c2230; --line:#262d3d;
+  --txt:#e8edf6; --sub:#9aa6bd; --muted:#6b768d;
+  --pink:#ff5c8a; --blue:#4d9fff; --cyan:#3ddad7; --purple:#a97bff;
+  --orange:#ffab4d; --green:#43d18a; --yellow:#ffd75e; --red:#ff6b6b;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 60px}
+/* Hero */
+.hero{padding:56px 0 40px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:-120px;right:-80px;width:420px;height:420px;background:radial-gradient(circle,rgba(255,92,138,.16),transparent 65%);pointer-events:none}
+.hero::after{content:"";position:absolute;top:40px;left:-120px;width:360px;height:360px;background:radial-gradient(circle,rgba(77,159,255,.12),transparent 65%);pointer-events:none}
+.kicker{display:inline-flex;align-items:center;gap:8px;color:var(--pink);font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}
+.kicker::before{content:"";width:22px;height:2px;background:var(--pink)}
+h1{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.2;margin-bottom:14px}
+h1 .accent{background:linear-gradient(90deg,var(--pink),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--sub);font-size:15px;max-width:680px}
+.hero-sub b{color:var(--txt);font-weight:600}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:32px;position:relative;z-index:1}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+.kpi .num{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.kpi .num small{font-size:15px;font-weight:600;margin-left:2px}
+.kpi .lab{color:var(--sub);font-size:13px;margin-top:8px}
+.kpi:nth-child(1) .num{color:var(--pink)}
+.kpi:nth-child(2) .num{color:var(--blue)}
+.kpi:nth-child(3) .num{color:var(--cyan)}
+.kpi:nth-child(4) .num{color:var(--purple)}
+/* Section */
+.sec{margin-top:44px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:20px}
+.sec-head .idx{font-size:13px;font-weight:700;color:var(--pink);font-family:ui-monospace,monospace}
+.sec-head h2{font-size:23px;font-weight:700;letter-spacing:-.3px}
+.sec-head .desc{color:var(--muted);font-size:13px;margin-left:auto}
+/* Grid */
+.grid{display:grid;gap:16px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-13{grid-template-columns:1.25fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{font-size:15px;font-weight:600;margin-bottom:4px}
+.card .hint{color:var(--muted);font-size:12px;margin-bottom:14px}
+.chart{width:100%;height:300px}
+.chart-sm{height:250px}
+.chart-lg{height:340px}
+/* insight */
+.insight{margin-top:14px;background:linear-gradient(135deg,rgba(255,92,138,.08),rgba(169,123,255,.06));border:1px solid rgba(255,92,138,.22);border-radius:10px;padding:14px 16px;font-size:13px;color:#d7c4e8}
+.insight b{color:var(--pink)}
+/* bars */
+.barlist{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.baritem{display:grid;grid-template-columns:88px 1fr 76px;align-items:center;gap:12px;font-size:13px}
+.baritem .nm{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.baritem .track{height:8px;background:#222a3a;border-radius:5px;overflow:hidden}
+.baritem .fill{height:100%;border-radius:5px}
+.baritem .val{text-align:right;color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+/* words */
+.words{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:center;padding:14px 4px;min-height:230px}
+.words span{font-weight:600;line-height:1.1;cursor:default}
+/* top video */
+.vlist{display:flex;flex-direction:column;gap:2px}
+.vrow{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:8px;transition:background .15s}
+.vrow:hover{background:var(--card2)}
+.vrank{width:24px;text-align:center;font-weight:800;font-size:14px;color:var(--muted);flex-shrink:0}
+.vrank.top{color:var(--pink)}
+.vinfo{flex:1;min-width:0}
+.vtitle{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vmeta{font-size:11px;color:var(--muted);margin-top:2px}
+.vdur{font-size:13px;font-weight:600;color:var(--cyan);flex-shrink:0;font-variant-numeric:tabular-nums}
+/* tags */
+.tag{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;margin-right:6px}
+/* conclusion */
+.concl{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--pink);border-radius:10px;padding:22px 24px}
+.concl h3{font-size:16px;margin-bottom:14px;color:var(--pink)}
+.concl ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.concl li{font-size:14px;color:#cdd6e6;padding-left:20px;position:relative}
+.concl li::before{content:"▸";position:absolute;left:0;color:var(--pink);font-weight:700}
+.concl li b{color:var(--txt)}
+/* weekly KPI */
+.week-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.wk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative;overflow:hidden}
+.wk::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%}
+.wk:nth-child(1)::before{background:var(--orange)}
+.wk:nth-child(2)::before{background:var(--pink)}
+.wk:nth-child(3)::before{background:var(--cyan)}
+.wk:nth-child(4)::before{background:var(--purple)}
+.wk .num{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.wk .num small{font-size:14px;font-weight:600;margin-left:2px;color:var(--sub)}
+.wk .lab{color:var(--sub);font-size:13px;margin-top:8px}
+.wk .sub{color:var(--muted);font-size:11px;margin-top:4px}
+/* weekly banner */
+.week-banner{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:12px 16px;background:linear-gradient(90deg,rgba(255,171,77,.10),transparent);border:1px solid rgba(255,171,77,.25);border-radius:10px;font-size:13px;color:#e8d4b8}
+.week-banner .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;box-shadow:0 0 0 4px rgba(67,209,138,.12)}
+.week-banner b{color:var(--orange)}
+/* pick cards */
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.pick .rank{position:absolute;top:10px;right:14px;font-size:44px;font-weight:800;color:rgba(255,255,255,.06);line-height:1}
+.pick:nth-child(1){border-color:rgba(255,92,138,.4)}
+.pick:nth-child(1) .rank{color:rgba(255,92,138,.18)}
+.pick .ptitle{font-size:14px;font-weight:600;line-height:1.5;position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pick .pauthor{font-size:12px;color:var(--sub)}
+.pick .pmeta{font-size:11px;color:var(--muted)}
+.pick .pdur{font-size:22px;font-weight:800;color:var(--cyan);position:relative;z-index:1}
+.pick .pdur small{font-size:13px;color:var(--sub)}
+.pick .ptag{display:inline-block;align-self:flex-start;padding:2px 8px;border-radius:5px;background:rgba(169,123,255,.15);color:var(--purple);font-size:11px;font-weight:600}
+/* footer */
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+/* bottom nav (mobile only) */
+.bnav{display:none}
+@media(max-width:900px){
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .wrap{padding:0 16px 40px}
+  h1{font-size:32px}
+  .hero{padding:38px 0 26px}
+  .kpis,.week-kpis{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi,.wk{padding:16px}
+  .kpi .num{font-size:28px}
+  .g-2,.g-13{grid-template-columns:1fr}
+  .picks{grid-template-columns:1fr}
+  .card{padding:18px}
+  .sec{margin-top:36px}
+  .sec-head .desc{display:none}
+  .sec-head h2{font-size:21px}
+  .chart{height:250px}
+  .chart-lg{height:280px}
+  .chart-sm{height:230px}
+  .week-banner{font-size:12px;padding:11px 13px}
+  .baritem{grid-template-columns:80px 1fr 70px;gap:8px}
+  .pick .rank{font-size:38px}
+  .foot{margin-top:32px;font-size:11px}
+  /* bottom nav */
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:99;
+    background:rgba(13,17,23,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    justify-content:space-around}
+  .bnav a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;
+    color:var(--muted);font-size:10px;min-width:52px}
+  .bnav a .ico{font-size:19px;line-height:1}
+  .bnav a.active{color:var(--pink)}
+}
+@media(max-width:400px){
+  .kpi .num,.wk .num{font-size:25px}
+  .kpi .lab,.wk .lab{font-size:12px}
+  h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero" id="top">
+    <div class="kicker">BILIBILI · DAILY REPORT</div>
+    <h1>我的B站<span class="accent">日报</span></h1>
+    <div class="hero-sub">基于 <b id="s-count"></b> 条观看记录，时间跨度 <b id="s-range"></b>，覆盖 <b id="s-days"></b> 个活跃日 · 数据来自个人账号观看历史</div>
+    <div class="kpis">
+      <div class="kpi"><div class="num" id="k1"></div><div class="lab">观看视频条数</div></div>
+      <div class="kpi"><div class="num" id="k2"></div><div class="lab">累计观看时长（估算）</div></div>
+      <div class="kpi"><div class="num" id="k3"></div><div class="lab">活跃观看天数</div></div>
+      <div class="kpi"><div class="num" id="k4"></div><div class="lab">日均观看时长</div></div>
+    </div>
+  </div>
+
+  <div class="sec" id="sec-week" style="margin-top:34px">
+    <div class="week-banner">
+      <span class="dot"></span>
+      <span>数据每日 <b>08:00</b> 自动刷新 · 本周区间 <b id="w-range"></b> · 昨日 <b id="w-yday-date"></b></span>
+    </div>
+    <div class="sec-head"><span class="idx">00</span><h2>本周精选</h2><span class="desc">最近 7 天观看速览</span></div>
+    <div class="week-kpis">
+      <div class="wk"><div class="num" id="w1"></div><div class="lab">昨日观看时长</div><div class="sub" id="w1s"></div></div>
+      <div class="wk"><div class="num" id="w2"></div><div class="lab">本周观看时长</div><div class="sub" id="w2s"></div></div>
+      <div class="wk"><div class="num" id="w3"></div><div class="lab">本周日均观看时长</div><div class="sub" id="w3s"></div></div>
+      <div class="wk"><div class="num" id="w4"></div><div class="lab">本周观看条数</div><div class="sub" id="w4s"></div></div>
+    </div>
+    <div class="grid g-13" style="margin-top:16px">
+      <div class="card">
+        <h3>最近一周观看频率</h3>
+        <div class="hint">柱=当日观看条数，线=当日观看时长（小时）</div>
+        <div id="c-freq" class="chart chart-sm"></div>
+      </div>
+      <div class="card">
+        <h3>本周观看标签 Top 5</h3>
+        <div class="hint">按观看时长排名</div>
+        <div id="tag-bars" class="barlist"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>本周精选 · 观看时长 Top 3 视频</h3>
+      <div class="hint">最近一周内单次观看最久的三条视频</div>
+      <div id="picks" class="picks"></div>
+    </div>
+  </div>
+
+  <div class="sec" id="sec-cat">
+    <div class="sec-head"><span class="idx">01</span><h2>视频分类偏好</h2><span class="desc">按观看时长占比</span></div>
+    <div class="grid g-13">
+      <div class="card">
+        <h3>各类内容观看时长分布</h3>
+        <div class="hint">影视剧集与游戏合计超过 3/4 的观看时间</div>
+        <div id="c-cat" class="chart chart-lg"></div>
+      </div>
+      <div class="card">
+        <h3>分类明细</h3>
+        <div class="hint">条数 / 时长 / 占比</div>
+        <div id="cat-bars" class="barlist"></div>
+      </div>
+    </div>
+    <div class="insight" id="ins-cat"></div>
+  </div>
+
+  <div class="sec" id="sec-time">
+    <div class="sec-head"><span class="idx">02</span><h2>观看时间分布</h2><span class="desc">时段 · 星期 · 周趋势</span></div>
+    <div class="grid g-2">
+      <div class="card">
+        <h3>24 小时观看热度</h3>
+        <div class="hint">柱=观看条数，线=观看时长（小时）</div>
+        <div id="c-hour" class="chart"></div>
+      </div>
+      <div class="card">
+        <h3>一天中的时段偏好</h3>
+        <div class="hint">按观看时长汇总</div>
+        <div id="c-bucket" class="chart"></div>
+      </div>
+    </div>
+    <div class="grid g-2" style="margin-top:16px">
+      <div class="card">
+        <h3>一周各天观看热度</h3>
+        <div class="hint">周几看得最多、看得最久</div>
+        <div id="c-dow" class="chart chart-sm"></div>
+      </div>
+      <div class="card">
+        <h3>逐周观看趋势</h3>
+        <div class="hint">每周观看条数与时长变化</div>
+        <div id="c-week" class="chart chart-sm"></div>
+      </div>
+    </div>
+    <div class="insight" id="ins-time"></div>
+  </div>
+
+  <div class="sec" id="sec-pref">
+    <div class="sec-head"><span class="idx">03</span><h2>内容偏好与偏好画像</h2><span class="desc">关键词 · UP主 · 长视频</span></div>
+    <div class="grid g-2">
+      <div class="card">
+        <h3>标题高频关键词</h3>
+        <div class="hint">从视频标题提取的高频主题词</div>
+        <div id="words" class="words"></div>
+      </div>
+      <div class="card">
+        <h3>最常看的 UP 主</h3>
+        <div class="hint">按观看次数排名（前 12）</div>
+        <div id="c-author" class="chart"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>观看最久的视频</h3>
+      <div class="hint">按单次观看时长排序（前 12）</div>
+      <div id="v-list" class="vlist"></div>
+    </div>
+    <div class="insight" id="ins-pref"></div>
+  </div>
+
+  <div class="sec" id="sec-end">
+    <div class="sec-head"><span class="idx">04</span><h2>结论 · 观看画像</h2></div>
+    <div class="concl">
+      <h3>你的观看偏好小结</h3>
+      <ul id="concl-list"></ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span id="foot-note"></span>
+    <span>数据生成：<span id="foot-gen"></span></span>
+  </div>
+</div>
+
+<nav class="bnav">
+  <a href="#sec-week" class="active" data-sec="sec-week"><span class="ico">⌂</span>本周</a>
+  <a href="#sec-cat" data-sec="sec-cat"><span class="ico">◕</span>分类</a>
+  <a href="#sec-time" data-sec="sec-time"><span class="ico">◷</span>时间</a>
+  <a href="#sec-pref" data-sec="sec-pref"><span class="ico">♡</span>偏好</a>
+  <a href="#sec-end" data-sec="sec-end"><span class="ico">✓</span>结论</a>
+</nav>
+
+<script>
+const D = {"meta": {"total_count": 1441, "total_watched_sec": 445370, "total_watched_hours": 123.7, "active_days": 72, "days_span": 90, "date_min": "2026-09-20", "date_max": "2026-12-18", "generated": "2026-12-18 12:34", "note": "观看时长估算：progress>0 取实际进度；progress=-1(已看完)按视频总时长计；progress=0 或未记录计 0"}, "categories": [{"name": "影视剧集", "count": 216, "hours": 63.1, "sec": 227213}, {"name": "体育", "count": 79, "hours": 2.4, "sec": 8503}, {"name": "生活日常", "count": 383, "hours": 12.8, "sec": 46199}, {"name": "汽车", "count": 17, "hours": 0.2, "sec": 828}, {"name": "动漫二次元", "count": 62, "hours": 0.5, "sec": 1643}, {"name": "知识科普", "count": 139, "hours": 7.0, "sec": 25046}, {"name": "游戏", "count": 293, "hours": 31.2, "sec": 112282}, {"name": "搞笑娱乐", "count": 137, "hours": 4.5, "sec": 16088}, {"name": "音乐", "count": 35, "hours": 0.7, "sec": 2601}, {"name": "美食", "count": 22, "hours": 0.8, "sec": 2812}, {"name": "动物萌宠", "count": 40, "hours": 0.5, "sec": 1919}, {"name": "其他", "count": 18, "hours": 0.1, "sec": 236}], "hours": [{"hour": 0, "count": 141, "sec": 40734}, {"hour": 1, "count": 41, "sec": 4181}, {"hour": 2, "count": 47, "sec": 24644}, {"hour": 3, "count": 51, "sec": 6989}, {"hour": 4, "count": 34, "sec": 2643}, {"hour": 5, "count": 0, "sec": 0}, {"hour": 6, "count": 0, "sec": 0}, {"hour": 7, "count": 4, "sec": 0}, {"hour": 8, "count": 62, "sec": 3522}, {"hour": 9, "count": 46, "sec": 4808}, {"hour": 10, "count": 104, "sec": 14272}, {"hour": 11, "count": 76, "sec": 79039}, {"hour": 12, "count": 48, "sec": 11360}, {"hour": 13, "count": 51, "sec": 13346}, {"hour": 14, "count": 64, "sec": 16141}, {"hour": 15, "count": 66, "sec": 36500}, {"hour": 16, "count": 93, "sec": 35670}, {"hour": 17, "count": 110, "sec": 18657}, {"hour": 18, "count": 101, "sec": 33630}, {"hour": 19, "count": 54, "sec": 16806}, {"hour": 20, "count": 57, "sec": 35731}, {"hour": 21, "count": 50, "sec": 7607}, {"hour": 22, "count": 43, "sec": 16984}, {"hour": 23, "count": 98, "sec": 22106}], "buckets": [{"name": "凌晨 0-6点", "count": 314, "sec": 79191, "hours": 22.0}, {"name": "上午 6-12点", "count": 292, "sec": 101641, "hours": 28.2}, {"name": "下午 12-18点", "count": 432, "sec": 131674, "hours": 36.6}, {"name": "晚上 18-24点", "count": 403, "sec": 132864, "hours": 36.9}], "dow": [{"dow": 0, "count": 269, "sec": 52537, "hours": 14.6}, {"dow": 1, "count": 213, "sec": 50562, "hours": 14.0}, {"dow": 2, "count": 300, "sec": 59828, "hours": 16.6}, {"dow": 3, "count": 173, "sec": 51667, "hours": 14.4}, {"dow": 4, "count": 163, "sec": 74443, "hours": 20.7}, {"dow": 5, "count": 187, "sec": 88612, "hours": 24.6}, {"dow": 6, "count": 136, "sec": 67721, "hours": 18.8}], "weeks": [{"week": "2026-W37", "count": 1, "sec": 0, "hours": 0.0}, {"week": "2026-W38", "count": 12, "sec": 3126, "hours": 0.9}, {"week": "2026-W39", "count": 11, "sec": 165, "hours": 0.0}, {"week": "2026-W40", "count": 15, "sec": 0, "hours": 0.0}, {"week": "2026-W41", "count": 29, "sec": 65, "hours": 0.0}, {"week": "2026-W42", "count": 30, "sec": 13280, "hours": 3.7}, {"week": "2026-W43", "count": 18, "sec": 2524, "hours": 0.7}, {"week": "2026-W44", "count": 21, "sec": 2820, "hours": 0.8}, {"week": "2026-W45", "count": 13, "sec": 945, "hours": 0.3}, {"week": "2026-W46", "count": 32, "sec": 21762, "hours": 6.0}, {"week": "2026-W47", "count": 54, "sec": 12876, "hours": 3.6}, {"week": "2026-W48", "count": 476, "sec": 228362, "hours": 63.4}, {"week": "2026-W49", "count": 378, "sec": 91119, "hours": 25.3}, {"week": "2026-W50", "count": 351, "sec": 68326, "hours": 19.0}], "dates": [{"date": "2026-09-20", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-09-21", "count": 5, "sec": 0, "hours": 0.0}, {"date": "2026-09-26", "count": 4, "sec": 0, "hours": 0.0}, {"date": "2026-09-27", "count": 3, "sec": 3126, "hours": 0.9}, {"date": "2026-09-29", "count": 3, "sec": 0, "hours": 0.0}, {"date": "2026-09-30", "count": 1, "sec": 165, "hours": 0.0}, {"date": "2026-10-01", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-10-03", "count": 3, "sec": 0, "hours": 0.0}, {"date": "2026-10-04", "count": 3, "sec": 0, "hours": 0.0}, {"date": "2026-10-05", "count": 6, "sec": 0, "hours": 0.0}, {"date": "2026-10-06", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-10-07", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-10-08", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-10-09", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-10-10", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-10-11", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-10-12", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-10-13", "count": 3, "sec": 0, "hours": 0.0}, {"date": "2026-10-15", "count": 3, "sec": 64, "hours": 0.0}, {"date": "2026-10-16", "count": 12, "sec": 1, "hours": 0.0}, {"date": "2026-10-18", "count": 9, "sec": 0, "hours": 0.0}, {"date": "2026-10-19", "count": 12, "sec": 7165, "hours": 2.0}, {"date": "2026-10-20", "count": 1, "sec": 39, "hours": 0.0}, {"date": "2026-10-22", "count": 9, "sec": 144, "hours": 0.0}, {"date": "2026-10-24", "count": 8, "sec": 5932, "hours": 1.6}, {"date": "2026-10-27", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-10-28", "count": 1, "sec": 1585, "hours": 0.4}, {"date": "2026-10-29", "count": 8, "sec": 0, "hours": 0.0}, {"date": "2026-10-30", "count": 1, "sec": 445, "hours": 0.1}, {"date": "2026-10-31", "count": 1, "sec": 493, "hours": 0.1}, {"date": "2026-11-01", "count": 6, "sec": 1, "hours": 0.0}, {"date": "2026-11-02", "count": 7, "sec": 2751, "hours": 0.8}, {"date": "2026-11-03", "count": 3, "sec": 0, "hours": 0.0}, {"date": "2026-11-04", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-11-05", "count": 5, "sec": 0, "hours": 0.0}, {"date": "2026-11-07", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-11-08", "count": 3, "sec": 69, "hours": 0.0}, {"date": "2026-11-11", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-11-12", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-11-13", "count": 4, "sec": 455, "hours": 0.1}, {"date": "2026-11-14", "count": 4, "sec": 490, "hours": 0.1}, {"date": "2026-11-15", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-11-16", "count": 2, "sec": 0, "hours": 0.0}, {"date": "2026-11-17", "count": 1, "sec": 0, "hours": 0.0}, {"date": "2026-11-18", "count": 4, "sec": 49, "hours": 0.0}, {"date": "2026-11-19", "count": 14, "sec": 0, "hours": 0.0}, {"date": "2026-11-20", "count": 4, "sec": 86, "hours": 0.0}, {"date": "2026-11-21", "count": 5, "sec": 7553, "hours": 2.1}, {"date": "2026-11-22", "count": 2, "sec": 14074, "hours": 3.9}, {"date": "2026-11-24", "count": 3, "sec": 485, "hours": 0.1}, {"date": "2026-11-25", "count": 6, "sec": 342, "hours": 0.1}, {"date": "2026-11-28", "count": 6, "sec": 3953, "hours": 1.1}, {"date": "2026-11-29", "count": 39, "sec": 8096, "hours": 2.2}, {"date": "2026-11-30", "count": 73, "sec": 14976, "hours": 4.2}, {"date": "2026-12-01", "count": 133, "sec": 40026, "hours": 11.1}, {"date": "2026-12-02", "count": 80, "sec": 38917, "hours": 10.8}, {"date": "2026-12-03", "count": 51, "sec": 62584, "hours": 17.4}, {"date": "2026-12-04", "count": 49, "sec": 42486, "hours": 11.8}, {"date": "2026-12-05", "count": 55, "sec": 23695, "hours": 6.6}, {"date": "2026-12-06", "count": 35, "sec": 5678, "hours": 1.6}, {"date": "2026-12-07", "count": 38, "sec": 13252, "hours": 3.7}, {"date": "2026-12-08", "count": 30, "sec": 7824, "hours": 2.2}, {"date": "2026-12-09", "count": 33, "sec": 7893, "hours": 2.2}, {"date": "2026-12-10", "count": 9, "sec": 1825, "hours": 0.5}, {"date": "2026-12-11", "count": 55, "sec": 13227, "hours": 3.7}, {"date": "2026-12-12", "count": 48, "sec": 25605, "hours": 7.1}, {"date": "2026-12-13", "count": 165, "sec": 21493, "hours": 6.0}, {"date": "2026-12-14", "count": 68, "sec": 12418, "hours": 3.4}, {"date": "2026-12-15", "count": 120, "sec": 11454, "hours": 3.2}, {"date": "2026-12-16", "count": 44, "sec": 2716, "hours": 0.8}, {"date": "2026-12-17", "count": 59, "sec": 9826, "hours": 2.7}, {"date": "2026-12-18", "count": 60, "sec": 31912, "hours": 8.9}], "authors_count": [{"name": "未知UP", "count": 62, "sec": 77604, "hours": 21.6}, {"name": "装甲车Machinegun", "count": 17, "sec": 4175, "hours": 1.2}, {"name": "意识DT", "count": 16, "sec": 12768, "hours": 3.5}, {"name": "暒川源奈Harana", "count": 15, "sec": 1384, "hours": 0.4}, {"name": "yochOo", "count": 14, "sec": 44804, "hours": 12.4}, {"name": "固执的DANIEL", "count": 13, "sec": 966, "hours": 0.3}, {"name": "动物攒点劲儿", "count": 12, "sec": 424, "hours": 0.1}, {"name": "杀心成焚酱", "count": 11, "sec": 3338, "hours": 0.9}, {"name": "MoNet_Team", "count": 11, "sec": 753, "hours": 0.2}, {"name": "一米八的坤儿", "count": 10, "sec": 1956, "hours": 0.5}, {"name": "狗友唠嗑", "count": 10, "sec": 6017, "hours": 1.7}, {"name": "SuperMing小洺", "count": 10, "sec": 294, "hours": 0.1}, {"name": "DarkViperAU", "count": 9, "sec": 3623, "hours": 1.0}, {"name": "指挥官AlexyOfficial", "count": 9, "sec": 3015, "hours": 0.8}, {"name": "账号已注销", "count": 8, "sec": 25, "hours": 0.0}], "authors_sec": [{"name": "未知UP", "count": 62, "sec": 77604, "hours": 21.6}, {"name": "yochOo", "count": 14, "sec": 44804, "hours": 12.4}, {"name": "经典4K放映室", "count": 3, "sec": 42373, "hours": 11.8}, {"name": "修复4K放映厅", "count": 2, "sec": 22710, "hours": 6.3}, {"name": "Teiketsu", "count": 4, "sec": 22062, "hours": 6.1}, {"name": "修复40K放映厅", "count": 1, "sec": 14096, "hours": 3.9}, {"name": "意识DT", "count": 16, "sec": 12768, "hours": 3.5}, {"name": "HDR电影视界", "count": 1, "sec": 9786, "hours": 2.7}, {"name": "星云放映厅", "count": 1, "sec": 6419, "hours": 1.8}, {"name": "狗友唠嗑", "count": 10, "sec": 6017, "hours": 1.7}, {"name": "流星电音实验品", "count": 4, "sec": 5623, "hours": 1.6}, {"name": "Xing彡", "count": 2, "sec": 5081, "hours": 1.4}, {"name": "迷影至下Filmlast", "count": 3, "sec": 4406, "hours": 1.2}, {"name": "解了个吖", "count": 4, "sec": 4375, "hours": 1.2}, {"name": "装甲车Machinegun", "count": 17, "sec": 4175, "hours": 1.2}], "keywords": [{"word": "中国", "count": 33}, {"word": "游戏", "count": 27}, {"word": "东北", "count": 23}, {"word": "杰森", "count": 22}, {"word": "直播", "count": 21}, {"word": "为什么", "count": 19}, {"word": "删减", "count": 18}, {"word": "直接", "count": 17}, {"word": "熟肉", "count": 17}, {"word": "第一", "count": 17}, {"word": "知道", "count": 15}, {"word": "鉴定", "count": 15}, {"word": "电影", "count": 14}, {"word": "和平", "count": 14}, {"word": "网络", "count": 14}, {"word": "超清", "count": 13}, {"word": "中字", "count": 13}, {"word": "搞笑", "count": 13}, {"word": "如何", "count": 13}, {"word": "这样", "count": 13}, {"word": "今天", "count": 13}, {"word": "绝命", "count": 12}, {"word": "兄弟", "count": 11}, {"word": "集锦", "count": 11}, {"word": "一起", "count": 11}, {"word": "演员", "count": 11}, {"word": "发现", "count": 11}, {"word": "美国", "count": 11}, {"word": "主播", "count": 11}, {"word": "这么", "count": 11}, {"word": "到底", "count": 11}, {"word": "沙雕", "count": 11}, {"word": "新闻", "count": 11}, {"word": "直播间", "count": 11}, {"word": "军事", "count": 11}, {"word": "航天员", "count": 11}, {"word": "以为", "count": 10}, {"word": "时候", "count": 10}, {"word": "场面", "count": 10}, {"word": "家乡", "count": 10}], "top_videos": [{"title": "【毒 第1-5季+电影】4K超清未删减完整版", "author": "修复4K放映厅", "cat": "影视剧集", "tag": "综合", "view_at": "2026-12-18 11:05", "ts": 1797563138, "watched": 22666, "duration": 30170, "bvid": "BV1eWUTzSEHp", "progress": 22666}, {"title": "【毒 第1-5季】4K超清未删减完整版", "author": "经典4K放映室", "cat": "影视剧集", "tag": "短片", "view_at": "2026-12-12 16:58", "ts": 1797065900, "watched": 21140, "duration": 30170, "bvid": "BV1BYCtziEiX", "progress": 21140}, {"title": "【看封面】4K超清未删减完整版", "author": "修复40K放映厅", "cat": "影视剧集", "tag": "综合", "view_at": "2026-12-02 20:34", "ts": 1796214860, "watched": 14096, "duration": 30170, "bvid": "BV1PfyCzZEnA", "progress": 14096}, {"title": "正义联盟：扎克·施奈德版", "author": "未知UP", "cat": "影视剧集", "tag": "其他", "view_at": "2026-11-22 00:32", "ts": 1795278742, "watched": 14074, "duration": 14524, "bvid": "", "progress": 14074}, {"title": "4K超清《泥面人》英语中字 未删减版", "author": "经典4K放映室", "cat": "影视剧集", "tag": "短片", "view_at": "2026-12-01 11:40", "ts": 1796096432, "watched": 12178, "duration": 13355, "bvid": "BV13R1yzVEVE", "progress": 12178}, {"title": "奇幻惊悚《泥~-面~@人》2026.中英双字.无删减高清", "author": "Teiketsu", "cat": "影视剧集", "tag": "预告·资讯", "view_at": "2026-12-01 11:41", "ts": 1796096470, "watched": 11006, "duration": 11514, "bvid": "BV1qf1CzDEXU", "progress": 11006}, {"title": "动作惊悚《护肝人》2026.英语中字.无删减高清", "author": "Teiketsu", "cat": "影视剧集", "tag": "预告·资讯", "view_at": "2026-12-03 11:25", "ts": 1796268340, "watched": 10845, "duration": 10845, "bvid": "BV1jaah6eEvZ", "progress": -1}, {"title": "【勇者行动】4K超清修复无删减完整版REACTION", "author": "HDR电影视界", "cat": "影视剧集", "tag": "预告·资讯", "view_at": "2026-12-04 15:28", "ts": 1796369283, "watched": 9786, "duration": 15617, "bvid": "BV1bnr2BSE2Z", "progress": 9786}, {"title": "4K超清《生 第1-7部》英语中字 未删减版", "author": "经典4K放映室", "cat": "影视剧集", "tag": "短片", "view_at": "2026-12-04 15:11", "ts": 1796368289, "watched": 9055, "duration": 13193, "bvid": "BV1d9krzvE1g", "progress": 9055}, {"title": "痴迷", "author": "未知UP", "cat": "影视剧集", "tag": "其他", "view_at": "2026-11-21 18:59", "ts": 1795258759, "watched": 6547, "duration": 6547, "bvid": "", "progress": -1}, {"title": "终结者2：审判日", "author": "未知UP", "cat": "影视剧集", "tag": "其他", "view_at": "2026-12-03 02:25", "ts": 1796235943, "watched": 6524, "duration": 8174, "bvid": "", "progress": 6524}, {"title": "【阿兰·里奇森 | 阿诺·施瓦辛格】《丢失的圣诞礼物》2026动作喜剧 超清正式流媒体 中英双字", "author": "星云放映厅", "cat": "影视剧集", "tag": "预告·资讯", "view_at": "2026-12-04 02:16", "ts": 1796321791, "watched": 6419, "duration": 9090, "bvid": "BV15r1kz5E2U", "progress": 6419}], "weekly": {"week_start": "2026-12-14", "week_end": "2026-12-18", "rolling_start": "2026-12-12", "yesterday": "2026-12-17", "yesterday_stat": {"count": 59, "sec": 9826, "hours": 2.7, "days": 1, "avg_hours": 2.7}, "week_stat": {"count": 351, "sec": 68326, "hours": 19.0, "days": 5, "avg_hours": 3.8}, "rolling_stat": {"count": 564, "sec": 115424, "hours": 32.1, "days": 7, "avg_hours": 4.6}, "daily_freq": [{"date": "12-12", "weekday": "六", "count": 48, "hours": 7.1, "is_today": false}, {"date": "12-13", "weekday": "日", "count": 165, "hours": 6.0, "is_today": false}, {"date": "12-14", "weekday": "一", "count": 68, "hours": 3.4, "is_today": false}, {"date": "12-15", "weekday": "二", "count": 120, "hours": 3.2, "is_today": false}, {"date": "12-16", "weekday": "三", "count": 44, "hours": 0.8, "is_today": false}, {"date": "12-17", "weekday": "四", "count": 59, "hours": 2.7, "is_today": false}, {"date": "12-18", "weekday": "五", "count": 60, "hours": 8.9, "is_today": true}], "tags_rank": [{"tag": "综合", "count": 3, "hours": 6.3}, {"tag": "日常", "count": 99, "hours": 4.8}, {"tag": "篮球", "count": 26, "hours": 1.2}, {"tag": "单机游戏", "count": 26, "hours": 1.1}, {"tag": "网络游戏", "count": 15, "hours": 1.0}], "top3_videos": [{"title": "【毒 第1-5季+电影】4K超清未删减完整版", "author": "修复4K放映厅", "cat": "影视剧集", "tag": "综合", "view_at": "12-18 11:05", "watched": 22666, "duration": 30170, "bvid": "BV1eWUTzSEHp"}, {"title": "2026动作科幻《沙丘3》原声中字未删减", "author": "清风4K推影", "cat": "生活日常", "tag": "日常", "view_at": "12-18 00:02", "watched": 3460, "duration": 14318, "bvid": "BV1jWmZzfEho"}, {"title": "从被大陆封杀到查无此人，如今的他们都过的怎么样？有人落魄上海卖面，有人在美国活得不如狗，有人出国拿下影后，还有人在泰国玩命挥霍", "author": "故事观察局", "cat": "搞笑娱乐", "tag": "娱乐杂谈", "view_at": "12-17 12:08", "watched": 1821, "duration": 1821, "bvid": "BV1qNCozEE9Q"}]}};
+const M = D.meta;
+const C = {
+  pink:'#ff5c8a',blue:'#4d9fff',cyan:'#3ddad7',purple:'#a97bff',
+  orange:'#ffab4d',green:'#43d18a',yellow:'#ffd75e',red:'#ff6b6b'
+};
+const palette=[C.pink,C.blue,C.cyan,C.purple,C.orange,C.green,C.yellow,C.red,'#7c8cff','#ff8fb1','#66d9a0','#b0b8cc'];
+const axisStyle={axisLine:{lineStyle:{color:'#3a4356'}},axisLabel:{color:'#8b97ad',fontSize:11},splitLine:{lineStyle:{color:'#222a3a'}}};
+
+// KPI
+document.getElementById('s-count').textContent=M.total_count.toLocaleString();
+document.getElementById('s-range').textContent=M.date_min+' ~ '+M.date_max;
+document.getElementById('s-days').textContent=M.active_days;
+document.getElementById('k1').innerHTML=M.total_count.toLocaleString()+'<small>条</small>';
+document.getElementById('k2').innerHTML=M.total_watched_hours.toLocaleString()+'<small>h</small>';
+document.getElementById('k3').innerHTML=M.active_days+'<small>天</small>';
+document.getElementById('k4').innerHTML=(M.total_watched_hours/M.active_days).toFixed(1)+'<small>h/天</small>';
+document.getElementById('foot-note').textContent=M.note;
+document.getElementById('foot-gen').textContent=M.generated;
+
+// ===== 本周板块 =====
+const W = D.weekly;
+document.getElementById('w-range').textContent = W.week_start+' ~ '+W.week_end;
+document.getElementById('w-yday-date').textContent = W.yesterday;
+const ys=W.yesterday_stat, ws=W.week_stat, rs=W.rolling_stat;
+document.getElementById('w1').innerHTML = ys.hours+'<small>h</small>';
+document.getElementById('w1s').textContent = ys.count+' 条 · '+W.yesterday;
+document.getElementById('w2').innerHTML = ws.hours+'<small>h</small>';
+document.getElementById('w2s').textContent = ws.count+' 条 · 本周累计（'+ws.days+' 天）';
+document.getElementById('w3').innerHTML = ws.avg_hours+'<small>h</small>';
+document.getElementById('w3s').textContent = '近 7 天滚动日均 '+rs.avg_hours+'h';
+document.getElementById('w4').innerHTML = ws.count+'<small>条</small>';
+document.getElementById('w4s').textContent = '近 7 天共 '+rs.count+' 条 / '+rs.hours+'h';
+
+// 最近一周频率
+const fq=W.daily_freq;
+echarts.init(document.getElementById('c-freq')).setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  legend:{data:['观看条数','观看时长(h)'],top:0,textStyle:{color:'#9aa6bd',fontSize:11}},
+  grid:{left:38,right:38,top:32,bottom:24},
+  xAxis:{type:'category',data:fq.map(f=>f.date+'\n周'+f.weekday),...axisStyle,axisLabel:{color:'#8b97ad',fontSize:10}},
+  yAxis:[{type:'value',name:'条',...axisStyle},{type:'value',name:'h',...axisStyle,splitLine:{show:false}}],
+  series:[
+    {name:'观看条数',type:'bar',data:fq.map(f=>f.count),
+      itemStyle:{color:p=>fq[p.dataIndex].is_today?C.orange:C.blue,borderRadius:[3,3,0,0]},barWidth:'48%'},
+    {name:'观看时长(h)',type:'line',yAxisIndex:1,data:fq.map(f=>f.hours),smooth:true,
+      lineStyle:{color:C.pink,width:2},itemStyle:{color:C.pink},symbolSize:6}
+  ]
+});
+
+// 本周标签 Top5
+const tags=W.tags_rank;
+const tagMax=tags[0]?tags[0].hours:1;
+document.getElementById('tag-bars').innerHTML=tags.map((t,i)=>`
+  <div class="baritem">
+    <div class="nm">${t.tag}</div>
+    <div class="track"><div class="fill" style="width:${(t.hours/tagMax*100).toFixed(1)}%;background:${palette[i%palette.length]}"></div></div>
+    <div class="val">${t.hours.toFixed(1)}h</div>
+  </div>`).join('');
+
+// 本周精选 Top3
+document.getElementById('picks').innerHTML=W.top3_videos.map((v,i)=>`
+  <div class="pick">
+    <div class="rank">${i+1}</div>
+    <div class="ptag">${v.cat} · ${v.tag}</div>
+    <div class="ptitle">${v.title}</div>
+    <div class="pauthor">UP：${v.author}</div>
+    <div class="pmeta">观看于 ${v.view_at} · 视频全长 ${(v.duration/60).toFixed(0)} 分钟</div>
+    <div class="pdur">${(v.watched/60).toFixed(0)}<small> 分钟</small></div>
+  </div>`).join('');
+
+const cats=[...D.categories].sort((a,b)=>b.sec-a.sec);
+const totalSec=cats.reduce((s,c)=>s+c.sec,0);
+
+// 分类环形图
+echarts.init(document.getElementById('c-cat')).setOption({
+  tooltip:{trigger:'item',formatter:p=>`${p.name}<br/>${p.value.toFixed(1)} 小时 (${p.percent}%)`},
+  legend:{show:false},
+  series:[{
+    type:'pie',radius:['42%','70%'],center:['50%','52%'],avoidLabelOverlap:true,
+    itemStyle:{borderColor:'#161b26',borderWidth:2,borderRadius:4},
+    label:{show:true,color:'#cdd6e6',fontSize:11,formatter:p=>`${p.name} ${p.percent}%`},
+    labelLine:{lineStyle:{color:'#4a5568'}},
+    data:cats.map((c,i)=>({name:c.name,value:c.hours,itemStyle:{color:palette[i%palette.length]}}))
+  },{
+    type:'pie',radius:['0%','30%'],center:['50%','52%'],silent:true,
+    label:{show:true,position:'center',formatter:()=>`${M.total_watched_hours}\n小时`,color:'#e8edf6',fontSize:22,fontWeight:800,lineHeight:26},
+    data:[{value:1,itemStyle:{color:'transparent'}}]
+  }]
+});
+
+// 分类明细条
+const maxH=cats[0].hours;
+document.getElementById('cat-bars').innerHTML=cats.map((c,i)=>`
+  <div class="baritem">
+    <div class="nm">${c.name}</div>
+    <div class="track"><div class="fill" style="width:${(c.hours/maxH*100).toFixed(1)}%;background:${palette[i%palette.length]}"></div></div>
+    <div class="val">${c.hours.toFixed(1)}h</div>
+  </div>`).join('');
+
+// 洞察-分类
+const top2=cats.slice(0,2);
+document.getElementById('ins-cat').innerHTML=`<b>分类偏好：</b>观看时间高度集中在 <b>${top2[0].name}（${top2[0].hours.toFixed(1)}h，${(top2[0].sec/totalSec*100).toFixed(0)}%）</b>和 <b>${top2[1].name}（${top2[1].hours.toFixed(1)}h，${(top2[1].sec/totalSec*100).toFixed(0)}%）</b>，两者合计占近八成，是绝对主力内容。`;
+
+// 24小时
+const hours=D.hours;
+echarts.init(document.getElementById('c-hour')).setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'cross'}},
+  legend:{data:['观看条数','观看时长(h)'],top:0,textStyle:{color:'#9aa6bd',fontSize:11}},
+  grid:{left:42,right:42,top:34,bottom:28},
+  xAxis:{type:'category',data:hours.map(h=>h.hour),...axisStyle,axisLabel:{color:'#8b97ad',fontSize:10,interval:1}},
+  yAxis:[
+    {type:'value',name:'条',...axisStyle},
+    {type:'value',name:'h',...axisStyle,splitLine:{show:false}}
+  ],
+  series:[
+    {name:'观看条数',type:'bar',data:hours.map(h=>h.count),itemStyle:{color:C.blue,borderRadius:[3,3,0,0]},barWidth:'50%'},
+    {name:'观看时长(h)',type:'line',yAxisIndex:1,data:hours.map(h=>+(h.sec/3600).toFixed(2)),smooth:true,lineStyle:{color:C.pink,width:2},itemStyle:{color:C.pink},symbol:'none'}
+  ]
+});
+
+// 时段
+const bk=D.buckets;
+echarts.init(document.getElementById('c-bucket')).setOption({
+  tooltip:{trigger:'item',formatter:p=>`${p.name}<br/>${p.value.toFixed(1)} 小时 (${p.percent}%)`},
+  series:[{type:'pie',radius:['38%','68%'],center:['50%','52%'],
+    itemStyle:{borderColor:'#161b26',borderWidth:2,borderRadius:4},
+    label:{show:true,color:'#cdd6e6',fontSize:11,formatter:p=>`${p.name}\n${p.value.toFixed(1)}h`},
+    labelLine:{lineStyle:{color:'#4a5568'}},
+    data:bk.map((b,i)=>({name:b.name,value:b.hours,itemStyle:{color:[C.purple,C.blue,C.cyan,C.orange][i]}}))}]
+});
+
+// 星期
+const dn=['周日','周一','周二','周三','周四','周五','周六'];
+const dow=D.dow;
+echarts.init(document.getElementById('c-dow')).setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  legend:{data:['条数','时长(h)'],top:0,textStyle:{color:'#9aa6bd',fontSize:11}},
+  grid:{left:38,right:38,top:32,bottom:24},
+  xAxis:{type:'category',data:dn,...axisStyle},
+  yAxis:[{type:'value',...axisStyle},{type:'value',...axisStyle,splitLine:{show:false}}],
+  series:[
+    {name:'条数',type:'bar',data:dow.map(d=>d.count),itemStyle:{color:C.cyan,borderRadius:[3,3,0,0]},barWidth:'42%'},
+    {name:'时长(h)',type:'line',yAxisIndex:1,data:dow.map(d=>d.hours),smooth:true,lineStyle:{color:C.orange,width:2},itemStyle:{color:C.orange},symbolSize:6}
+  ]
+});
+
+// 周趋势
+const wk=D.weeks.filter(w=>w.count>0);
+echarts.init(document.getElementById('c-week')).setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  legend:{data:['条数','时长(h)'],top:0,textStyle:{color:'#9aa6bd',fontSize:11}},
+  grid:{left:38,right:38,top:32,bottom:30},
+  xAxis:{type:'category',data:wk.map(w=>w.week.replace('2026-','')),...axisStyle,axisLabel:{color:'#8b97ad',fontSize:10,rotate:35}},
+  yAxis:[{type:'value',...axisStyle},{type:'value',...axisStyle,splitLine:{show:false}}],
+  series:[
+    {name:'条数',type:'bar',data:wk.map(w=>w.count),itemStyle:{color:C.purple,borderRadius:[3,3,0,0]}},
+    {name:'时长(h)',type:'line',yAxisIndex:1,data:wk.map(w=>w.hours),smooth:true,lineStyle:{color:C.pink,width:2},itemStyle:{color:C.pink},symbol:'none'}
+  ]
+});
+
+// 时段洞察
+const bkMax=[...bk].sort((a,b)=>b.sec-a.sec);
+document.getElementById('ins-time').innerHTML=`<b>时间习惯：</b>观看集中在 <b>${bk[2].name}（${bk[2].hours.toFixed(1)}h）与 ${bk[3].name}（${bk[3].hours.toFixed(1)}h）</b>，傍晚到夜间是主战场；最活跃的一天是 <b>${dn[dow.reduce((a,b)=>b.sec>a.sec?b:a).dow]}</b>。`;
+
+// 词云
+const kw=D.keywords.slice(0,36);
+if(kw.length){
+  const mx=kw[0].count,mn=kw[kw.length-1].count;
+  const cols=[C.pink,C.blue,C.cyan,C.purple,C.orange,C.green,C.yellow];
+  document.getElementById('words').innerHTML=kw.map((k,i)=>{
+    const r=(k.count-mn)/(mx-mn||1);
+    const size=14+r*30;
+    const col=cols[i%cols.length];
+    return `<span style="font-size:${size.toFixed(0)}px;color:${col};opacity:${(0.65+r*0.35).toFixed(2)}">${k.word}</span>`;
+  }).join('');
+}
+
+// UP主
+const au=[...D.authors_count].filter(a=>a.name!=='未知UP').slice(0,12).reverse();
+echarts.init(document.getElementById('c-author')).setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>`${p.name}<br/>观看 ${p.value} 次`},
+  grid:{left:120,right:24,top:10,bottom:24},
+  xAxis:{type:'value',...axisStyle},
+  yAxis:{type:'category',data:au.map(a=>a.name.length>10?a.name.slice(0,10)+'…':a.name),axisLine:{lineStyle:{color:'#3a4356'}},axisLabel:{color:'#9aa6bd',fontSize:11}},
+  series:[{type:'bar',data:au.map(a=>a.count),itemStyle:{color:C.purple,borderRadius:[0,4,4,0]},barWidth:'58%',
+    label:{show:true,position:'right',color:'#cdd6e6',fontSize:10}}]
+});
+
+// 长视频
+document.getElementById('v-list').innerHTML=D.top_videos.map((v,i)=>`
+  <div class="vrow">
+    <div class="vrank ${i<3?'top':''}">${i+1}</div>
+    <div class="vinfo">
+      <div class="vtitle">${v.title}</div>
+      <div class="vmeta"><span class="tag" style="background:${palette[cats.findIndex(c=>c.name===v.cat)%palette.length]}22;color:${palette[cats.findIndex(c=>c.name===v.cat)%palette.length]}">${v.cat}</span>${v.author} · ${v.view_at}</div>
+    </div>
+    <div class="vdur">${(v.watched/60).toFixed(0)} 分钟</div>
+  </div>`).join('');
+
+// 偏好洞察
+const topAuthor=D.authors_count.find(a=>a.name!=='未知UP');
+document.getElementById('ins-pref').innerHTML=`<b>内容偏好：</b>标题高频词显示你对 <b>${kw.slice(0,6).map(k=>k.word).join('、')}</b> 等主题关注较多；观看次数最多的 UP 主是 <b>${topAuthor?topAuthor.name:'—'}</b>，而单条观看最久的是《${D.top_videos[0].title.slice(0,20)}…》。`;
+
+// 结论
+const c1=cats[0],c2=cats[1],c3=cats[2];
+const activeWeek=wk.reduce((a,b)=>b.count>a.count?b:a);
+const concl=[
+  `<b>核心偏好：</b>影视剧集（${c1.hours.toFixed(1)}h）与游戏（${c2.hours.toFixed(1)}h）构成观看主体，合计占比约 ${((c1.sec+c2.sec)/totalSec*100).toFixed(0)}%；其次是${c3.name}（${c3.hours.toFixed(1)}h）。`,
+  `<b>观看节奏：</b>${activeWeek.week.replace('2026-','')} 是最密集的一周（${activeWeek.count} 条 / ${activeWeek.hours.toFixed(1)}h），${M.active_days} 个活跃日均摊约 ${(M.total_watched_hours/M.active_days).toFixed(1)} 小时。`,
+  `<b>时间规律：</b>下午至夜间（12–24 点）贡献了 ${(bk[2].hours+bk[3].hours).toFixed(1)} 小时，占全天观看的 ${((bk[2].sec+bk[3].sec)/totalSec*100).toFixed(0)}%；${dn[dow.reduce((a,b)=>b.sec>a.sec?b:a).dow]} 是观看时长最高的一天。`,
+  `<b>兴趣标签：</b>高频主题词包括「${kw.slice(0,8).map(k=>k.word).join('」「')}」，反映对影视解说、游戏实况与泛娱乐内容的持续兴趣。`,
+  `<b>时长口径：</b>累计 ${M.total_watched_hours} 小时为基于观看进度的估算值，已看完的长视频按完整时长计入，未记录进度的条目计为 0，因此为保守下限。`
+];
+document.getElementById('concl-list').innerHTML=concl.map(x=>`<li>${x}</li>`).join('');
+
+// 底部导航高亮 & 平滑滚动
+const navLinks=[...document.querySelectorAll('.bnav a')];
+navLinks.forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    const id=a.getAttribute('href').replace('#','');
+    const el=document.getElementById(id);
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    navLinks.forEach(x=>x.classList.toggle('active',x===a));
+  });
+});
+const secIds=['sec-week','sec-cat','sec-time','sec-pref','sec-end'];
+window.addEventListener('scroll',()=>{
+  let cur='top';
+  for(const id of secIds){
+    const el=document.getElementById(id);
+    if(el && el.getBoundingClientRect().top<=120) cur=id;
+  }
+  navLinks.forEach(a=>a.classList.toggle('active',a.dataset.sec===cur));
+},{passive:true});
+
+// 响应式
+window.addEventListener('resize',()=>{
+  document.querySelectorAll('.chart').forEach(el=>{const ins=echarts.getInstanceByDom(el);if(ins)ins.resize()});
+});
+</script>
+</body>
+</html>
